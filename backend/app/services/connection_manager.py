@@ -1,11 +1,14 @@
 from fastapi import WebSocket
-from typing import Dict, Set, Optional
+from typing import Dict, List, Set
 import asyncio
-import json
+
+from app.services.text_operation import TextOperation
 
 
 class ConnectionManager:
     """Manages WebSocket connections for real-time collaboration."""
+
+    MAX_OPERATION_HISTORY = 10000
 
     def __init__(self):
         # room_id -> set of active WebSocket connections
@@ -16,6 +19,10 @@ class ConnectionManager:
         self._save_tasks: Dict[str, asyncio.Task] = {}
         # room_id -> flag indicating if state is dirty (needs saving)
         self._dirty_rooms: Set[str] = set()
+        self.room_revisions: Dict[str, int] = {}
+        self.operation_history: Dict[str, List[TextOperation]] = {}
+        self.history_start_versions: Dict[str, int] = {}
+        self._room_locks: Dict[str, asyncio.Lock] = {}
         # Debounce delay in seconds
         self.SAVE_DEBOUNCE_DELAY = 2.0
 
@@ -32,7 +39,9 @@ class ConnectionManager:
         if room_id in self.room_states:
             await websocket.send_json({
                 "type": "init",
-                "code": self.room_states[room_id]
+                "code": self.room_states[room_id],
+                "revision": self.get_room_revision(room_id),
+                "users": self.get_connection_count(room_id),
             })
 
     def disconnect(self, websocket: WebSocket, room_id: str) -> None:
@@ -50,7 +59,7 @@ class ConnectionManager:
         message: dict,
         exclude: WebSocket | None = None
     ) -> None:
-        """Broadcast a message to all connections in a room except the sender."""
+        """Broadcast to every room connection, optionally excluding one."""
         if room_id not in self.active_connections:
             return
 
@@ -80,6 +89,35 @@ class ConnectionManager:
         """Set initial state for a room if not already set."""
         if room_id not in self.room_states:
             self.room_states[room_id] = code
+            self.room_revisions[room_id] = 0
+            self.operation_history[room_id] = []
+            self.history_start_versions[room_id] = 0
+            self._room_locks[room_id] = asyncio.Lock()
+
+    def get_room_revision(self, room_id: str) -> int:
+        return self.room_revisions.get(room_id, 0)
+
+    def get_operation_history(self, room_id: str) -> List[TextOperation]:
+        return self.operation_history.setdefault(room_id, [])
+
+    def get_history_start_version(self, room_id: str) -> int:
+        return self.history_start_versions.get(room_id, 0)
+
+    def get_room_lock(self, room_id: str) -> asyncio.Lock:
+        return self._room_locks.setdefault(room_id, asyncio.Lock())
+
+    def apply_operation(self, room_id: str, code: str, operation: TextOperation) -> int:
+        self.room_states[room_id] = code
+        self._dirty_rooms.add(room_id)
+        self.get_operation_history(room_id).append(operation)
+        revision = self.get_room_revision(room_id) + 1
+        self.room_revisions[room_id] = revision
+        history = self.get_operation_history(room_id)
+        if len(history) > self.MAX_OPERATION_HISTORY:
+            discarded = len(history) - self.MAX_OPERATION_HISTORY
+            del history[:discarded]
+            self.history_start_versions[room_id] += discarded
+        return revision
 
     def get_connection_count(self, room_id: str) -> int:
         """Get the number of active connections in a room."""

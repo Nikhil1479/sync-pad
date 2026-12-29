@@ -1,9 +1,14 @@
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 import json
-from app.database import get_db, async_session_maker
+from app.database import async_session_maker
 from app.services.connection_manager import manager
 from app.services.room_service import RoomService
+from app.services.text_operation import (
+    TextOperation,
+    apply_operation,
+    normalize_operation,
+    transform_operations,
+)
 
 router = APIRouter(tags=["websocket"])
 
@@ -49,26 +54,78 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str):
             data = await websocket.receive_text()
             message = json.loads(data)
 
+            if not isinstance(message, dict):
+                await websocket.send_json({"type": "error", "message": "Expected a JSON object"})
+                continue
+
             message_type = message.get("type", "code_update")
 
             if message_type == "code_update":
-                # Update in-memory state immediately (fast!)
-                code = message.get("code", "")
-                manager.update_room_state(room_id, code)
+                raw_operation = message.get("operation")
+                base_version = message.get("baseVersion")
+                client_op_id = message.get("clientOpId")
 
-                # Schedule debounced database save (2 seconds after last change)
-                manager.schedule_save(room_id, save_room_to_db)
+                if (
+                    not isinstance(raw_operation, list)
+                    or not isinstance(client_op_id, str)
+                    or type(base_version) is not int
+                ):
+                    await websocket.send_json({
+                        "type": "resync",
+                        "code": manager.get_room_state(room_id),
+                        "revision": manager.get_room_revision(room_id),
+                    })
+                    continue
 
-                # Broadcast to other users immediately (no waiting for DB)
-                await manager.broadcast_to_room(
-                    room_id,
-                    {
-                        "type": "code_update",
-                        "code": code,
-                        "cursorPosition": message.get("cursorPosition")
-                    },
-                    exclude=websocket
-                )
+                try:
+                    operation = normalize_operation(raw_operation)
+                except (TypeError, ValueError):
+                    await websocket.send_json({
+                        "type": "resync",
+                        "code": manager.get_room_state(room_id),
+                        "revision": manager.get_room_revision(room_id),
+                    })
+                    continue
+
+                async with manager.get_room_lock(room_id):
+                    revision = manager.get_room_revision(room_id)
+                    history_start = manager.get_history_start_version(room_id)
+                    if (
+                        base_version < history_start
+                        or base_version > revision
+                    ):
+                        await websocket.send_json({
+                            "type": "resync",
+                            "code": manager.get_room_state(room_id),
+                            "revision": revision,
+                        })
+                        continue
+
+                    transformed: TextOperation = operation
+                    history_offset = base_version - history_start
+                    for committed_operation in manager.get_operation_history(room_id)[history_offset:]:
+                        transformed, _ = transform_operations(
+                            transformed, committed_operation
+                        )
+
+                    code = apply_operation(
+                        transformed, manager.get_room_state(room_id)
+                    )
+                    new_revision = manager.apply_operation(
+                        room_id, code, transformed
+                    )
+                    manager.schedule_save(room_id, save_room_to_db)
+
+                    await manager.broadcast_to_room(
+                        room_id,
+                        {
+                            "type": "code_update",
+                            "operation": transformed,
+                            "code": code,
+                            "revision": new_revision,
+                            "clientOpId": client_op_id,
+                        },
+                    )
 
             elif message_type == "cursor_update":
                 # Broadcast cursor position to other users

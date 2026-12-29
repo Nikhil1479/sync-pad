@@ -20,6 +20,7 @@ A real-time pair-programming web application where two or more users can join th
 
 - **Room Creation & Joining**: Create new rooms with unique IDs or join existing rooms via URL
 - **Real-Time Collaboration**: WebSocket-based synchronization for instant code updates
+- **Concurrent Editing**: Versioned text operations are rebased so simultaneous edits are combined instead of replacing each other's text
 - **AI Autocomplete**: Mocked AI suggestions that appear after 600ms of typing pause
 - **Multi-Language Support**: Python, JavaScript, and TypeScript
 - **Connection Status**: Visual indicators for connection state and user count

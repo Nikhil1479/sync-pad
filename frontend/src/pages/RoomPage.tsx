@@ -27,6 +27,8 @@ const RoomPage: React.FC = () => {
 
   // Initialize room
   useEffect(() => {
+    let isActive = true;
+
     const initRoom = async () => {
       if (!roomId) {
         navigate('/');
@@ -36,24 +38,32 @@ const RoomPage: React.FC = () => {
       try {
         setIsLoading(true);
         const room = await getRoom(roomId);
+        if (!isActive) {
+          return;
+        }
         
         dispatch(setRoomId(roomId));
         dispatch(setCode(room.code));
         dispatch(setLanguage(room.language));
         
         // Connect to WebSocket
-        connect();
+        connect(room.code);
       } catch (err) {
-        console.error('Error loading room:', err);
-        setRoomError('Room not found or failed to load');
+        if (isActive) {
+          console.error('Error loading room:', err);
+          setRoomError('Room not found or failed to load');
+        }
       } finally {
-        setIsLoading(false);
+        if (isActive) {
+          setIsLoading(false);
+        }
       }
     };
 
     initRoom();
 
     return () => {
+      isActive = false;
       disconnect();
       dispatch(resetRoom());
     };
@@ -66,7 +76,7 @@ const RoomPage: React.FC = () => {
       dispatch(setCursorPosition(cursorPos));
       
       // Send update via WebSocket
-      sendCodeUpdate(newCode, cursorPos);
+      sendCodeUpdate(newCode);
       
       // Request autocomplete
       requestAutocomplete(newCode, cursorPos);
