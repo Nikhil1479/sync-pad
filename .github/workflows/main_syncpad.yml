@@ -2,7 +2,7 @@
 # More GitHub Actions for Azure: https://github.com/Azure/actions
 # More info on Python, GitHub Actions, and Azure App Service: https://aka.ms/python-webapps-actions
 
-name: Build and deploy Python app to Azure Web App - syncpad-dxg3c7csgreafzb3
+name: Build and deploy Python app to Azure Web App - syncpad
 
 on:
   push:
@@ -55,7 +55,7 @@ jobs:
         uses: azure/webapps-deploy@v3
         id: deploy-to-webapp
         with:
-          app-name: 'syncpad-dxg3c7csgreafzb3'
+          app-name: 'syncpad'
           slot-name: 'Production'
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
           package: app/
