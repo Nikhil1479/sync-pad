@@ -1,7 +1,7 @@
 # Alembic configuration
 from app.config import get_settings
 from app.models.room import Room
-from app.database import Base
+from app.database import Base, database_connect_args
 from logging.config import fileConfig
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
@@ -48,6 +48,7 @@ def run_migrations_online() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=database_connect_args(settings.SYNC_DATABASE_URL),
     )
 
     with connectable.connect() as connection:
