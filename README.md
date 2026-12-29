@@ -5,9 +5,9 @@ A real-time pair-programming web application where two or more users can join th
 ## 🌐 Live Demo
 
 - **Frontend**: [https://nikhil1479.github.io/sync-pad](https://nikhil1479.github.io/sync-pad)
-- **Backend API**: [https://syncpad.azurewebsites.net](https://syncpad.azurewebsites.net)
-- **API Docs**: [https://syncpad.azurewebsites.net/docs](https://syncpad.azurewebsites.net/docs)
-- **MySQL Database Host**: sql12.freesqldatabase.com
+- **Backend API**: [https://syncpad-dxg3c7csgreafzb3.southindia-01.azurewebsites.net](https://syncpad-dxg3c7csgreafzb3.southindia-01.azurewebsites.net)
+- **API Docs**: [https://syncpad-dxg3c7csgreafzb3.southindia-01.azurewebsites.net/docs](https://syncpad-dxg3c7csgreafzb3.southindia-01.azurewebsites.net/docs)
+- **MySQL Database Host**: syncpad-mysql.mysql.database.azure.com
 
 ![Sync Pad](https://img.shields.io/badge/version-1.0.0-blue.svg)
 ![Python](https://img.shields.io/badge/Python-3.9+-green.svg)

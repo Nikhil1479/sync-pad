@@ -2,7 +2,7 @@
 # More GitHub Actions for Azure: https://github.com/Azure/actions
 # More info on Python, GitHub Actions, and Azure App Service: https://aka.ms/python-webapps-actions
 
-name: Build and deploy Python app to Azure Web App - syncpad
+name: Build and deploy Python app to Azure Web App - syncpad-dxg3c7csgreafzb3
 
 on:
   push:
@@ -42,7 +42,6 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     permissions:
-      id-token: write
       contents: read
 
     steps:
@@ -52,18 +51,12 @@ jobs:
           name: python-app
           path: app
 
-      - name: Login to Azure
-        uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_DF17534D06A2497F8E17A3921B725A13 }}
-          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_76DB8D52A75F4FB0813B6B7CB8C302B5 }}
-          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_37BCCDA0E8FC44C29F1186C3C7012DC1 }}
-
       - name: 'Deploy to Azure Web App'
         uses: azure/webapps-deploy@v3
         id: deploy-to-webapp
         with:
-          app-name: 'syncpad'
+          app-name: 'syncpad-dxg3c7csgreafzb3'
           slot-name: 'Production'
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
           package: app/
           startup-command: 'python -m uvicorn app.main:app --host 0.0.0.0 --port 8000'

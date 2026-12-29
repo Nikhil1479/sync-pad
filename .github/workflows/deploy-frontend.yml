@@ -8,6 +8,7 @@ on:
       - main
     paths:
       - 'frontend/**'
+      - '.github/workflows/deploy-frontend.yml'
   workflow_dispatch:
 
 permissions:
@@ -43,8 +44,8 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          REACT_APP_API_URL: https://syncpad.azurewebsites.net
-          REACT_APP_WS_URL: wss://syncpad.azurewebsites.net
+          REACT_APP_API_URL: https://syncpad-dxg3c7csgreafzb3.southindia-01.azurewebsites.net
+          REACT_APP_WS_URL: wss://syncpad-dxg3c7csgreafzb3.southindia-01.azurewebsites.net
 
       - name: Setup Pages
         uses: actions/configure-pages@v4

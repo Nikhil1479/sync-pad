@@ -1,7 +1,7 @@
 const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || (isLocalhost ? 'http://localhost:8000' : 'https://syncpad.azurewebsites.net');
-const WS_BASE_URL = process.env.REACT_APP_WS_URL || (isLocalhost ? 'ws://localhost:8000' : 'wss://syncpad.azurewebsites.net');
+const API_BASE_URL = process.env.REACT_APP_API_URL || (isLocalhost ? 'http://localhost:8000' : 'https://syncpad-dxg3c7csgreafzb3.southindia-01.azurewebsites.net');
+const WS_BASE_URL = process.env.REACT_APP_WS_URL || (isLocalhost ? 'ws://localhost:8000' : 'wss://syncpad-dxg3c7csgreafzb3.southindia-01.azurewebsites.net');
 
 export interface RoomResponse {
   roomId: string;
